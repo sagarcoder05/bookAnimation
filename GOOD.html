@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D Interactive Book</title>
+
+    <!-- Preload first two images so the book never starts blank -->
+    <link
+      rel="preload"
+      as="image"
+      href="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_1.jpg"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_2.jpg"
+    />
+
+    <style>
+      :root {
+        /* Bigger on desktop for readability, smaller on phones */
+        --page-width: clamp(280px, 36vw, 680px);
+        --page-height: calc(
+          var(--page-width) * 1.414
+        ); /* A4-ish aspect ratio for text pages */
+        --page-color: #fff;
+        --page-radius: 6px;
+        --flip-duration: 1.2s;
+        --shadow-opacity: 22%;
+        --bg-color: #f5f0e6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg-color);
+        -webkit-tap-highlight-color: transparent;
+        font-family: Georgia, serif;
+      }
+      body {
+        min-height: 100dvh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 2rem 0;
+        line-height: 1.5;
+      }
+
+      .book {
+        transition: opacity 0.3s 0.1s;
+      }
+      .book:not(.bound) {
+        opacity: 0.4;
+      }
+
+      .page {
+        width: var(--page-width);
+        height: var(--page-height);
+        background: var(--page-color);
+        float: left;
+        margin-bottom: 0.5rem;
+        color: #222;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        border-radius: var(--page-radius);
+        overflow: hidden; /* avoid image bleed when flipping */
+        padding: 0;
+        user-select: none;
+      }
+      .page:first-child {
+        float: right;
+      }
+      .page:nth-child(even) {
+        clear: both;
+      }
+
+      .bound {
+        perspective: 250vw;
+      }
+      .bound .pages {
+        width: calc(var(--page-width) * 2);
+        height: var(--page-height);
+        position: relative;
+        transform: rotateX(10deg);
+        transform-style: preserve-3d;
+        backface-visibility: hidden;
+        border-radius: var(--page-radius);
+        box-shadow: 0 0 0 1px var(--bg-color);
+      }
+
+      .bound .page {
+        float: none;
+        clear: none;
+        margin: 0;
+        position: absolute;
+        top: 0;
+        width: var(--page-width);
+        height: var(--page-height);
+        transform-origin: 0 0;
+        transition: transform var(--flip-duration) ease;
+        backface-visibility: hidden;
+        transform-style: preserve-3d;
+        cursor: pointer;
+      }
+      .bound .page:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0);
+        transition: background calc(var(--flip-duration) / 2);
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      /* right side (odd) is visible initially */
+      .bound .page:nth-child(odd) {
+        pointer-events: all;
+        transform: rotateY(0deg);
+        right: 0;
+        border-radius: 0 var(--page-radius) var(--page-radius) 0;
+      }
+      .bound .page:nth-child(odd):hover {
+        transform: rotateY(-8deg);
+      }
+      .bound .page:nth-child(odd):hover:before {
+        background: rgba(0, 0, 0, 0.04);
+      }
+
+      /* left side (even) starts folded under */
+      .bound .page:nth-child(even) {
+        pointer-events: none;
+        transform: rotateY(180deg);
+        transform-origin: 100% 0;
+        left: 0;
+        border-radius: var(--page-radius) 0 0 var(--page-radius);
+      }
+      .bound .page:nth-child(even):before {
+        background: rgba(0, 0, 0, var(--shadow-opacity));
+      }
+
+      .bound .page.flipped:nth-child(odd) {
+        pointer-events: none;
+        transform: rotateY(-180deg);
+      }
+      .bound .page.flipped:nth-child(odd):before {
+        background: rgba(0, 0, 0, var(--shadow-opacity));
+      }
+      .bound .page.flipped:nth-child(even) {
+        pointer-events: all;
+        transform: rotateY(0deg);
+      }
+      .bound .page.flipped:nth-child(even):hover {
+        transform: rotateY(8deg);
+      }
+      .bound .page.flipped:nth-child(even):hover:before {
+        background: rgba(0, 0, 0, 0.04);
+      }
+      .bound .page.flipped:nth-child(even):before {
+        background: rgba(0, 0, 0, 0);
+      }
+
+      /* Images fill the page; use 'contain' to keep full page visible (text stays crisp) */
+      .page > img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        image-rendering: auto;
+      }
+
+      /* Touch devices: remove hover wiggle to keep it steady */
+      @media (hover: none) {
+        .bound .page:nth-child(odd):hover,
+        .bound .page.flipped:nth-child(even):hover {
+          transform: none;
+        }
+      }
+
+      /* Smaller phones: show one big page width-wise */
+      @media (max-width: 560px) {
+        :root {
+          --page-width: 92vw;
+        }
+        .bound .pages {
+          transform: none;
+        } /* less tilt on small screens */
+      }
+
+      /* Respect reduced motion */
+      @media (prefers-reduced-motion: reduce) {
+        .bound .page {
+          transition: none;
+        }
+        .bound .pages {
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="book">
+      <div class="pages">
+        <!-- IMPORTANT: no empty page before Page 1 -->
+        <!-- Page 1 (cover) — eager so it appears instantly -->
+        <div class="page">
+          <img
+            alt="Page 1"
+            loading="eager"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_1.jpg"
+          />
+        </div>
+
+        <!-- Page 2 -->
+        <div class="page">
+          <img
+            alt="Page 2"
+            loading="eager"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_2.jpg"
+          />
+        </div>
+
+        <!-- Page 3+ … use lazy to save bandwidth -->
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 3"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_3.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 4"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_4.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 5"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_5.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 6"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_6.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 7"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_7.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 8"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_8.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 9"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_9.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 10"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_10.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 11"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_11.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 12"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_12.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 13"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_13.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 14"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_14.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 15"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_15.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 16"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_16.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 17"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_17.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 18"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_18.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 19"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_19.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 20"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_20.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 21"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_21.jpg"
+          />
+        </div>
+        <div class="page">
+          <img
+            loading="lazy"
+            alt="Page 22"
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_22.jpg"
+          />
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script>
+      const pages = $(".pages").children();
+      const grabs = false; // set true for drag
+
+      // Stack order so visible right pages sit above their pair
+      pages.each(function (i) {
+        const page = $(this);
+        if (i % 2 === 0) {
+          page.css("z-index", pages.length - i);
+        }
+      });
+
+      $(window).on("load", function () {
+        // CLICK FLIP
+        $(".page").on("click", function () {
+          const page = $(this);
+          const idx = pages.index(page) + 1; // 1-based
+
+          if (idx % 2 === 0) {
+            // even (left) -> flip back
+            page.removeClass("flipped");
+            page.prev().removeClass("flipped");
+          } else {
+            // odd (right) -> flip forward
+            page.addClass("flipped");
+            page.next().addClass("flipped");
+          }
+        });
+
+        // OPTIONAL DRAG (unchanged)
+        if (grabs) {
+          $(".page").on("mousedown", function (e) {
+            const page = $(this);
+            const idx = pages.index(page) + 1;
+            const page_w = page.outerWidth();
+            const page_l = page.offset().left;
+            let other_page, centerX, grabbed;
+            let mouseX = e.pageX;
+
+            if (idx % 2 === 0) {
+              grabbed = "verso";
+              other_page = page.prev();
+              centerX = page_l + page_w;
+            } else {
+              grabbed = "recto";
+              other_page = page.next();
+              centerX = page_l;
+            }
+
+            const leaf = page.add(other_page);
+            let from_spine = mouseX - centerX;
+            let deg =
+              grabbed === "recto"
+                ? 90 * -(1 - from_spine / page_w)
+                : 90 * (1 + from_spine / page_w);
+
+            page.css("transform", "rotateY(" + deg + "deg)");
+            leaf.addClass("grabbing");
+
+            $(window).on("mousemove", function (e) {
+              mouseX = e.pageX;
+              if (grabbed === "recto") {
+                centerX = page_l;
+                from_spine = mouseX - centerX;
+                deg = 90 * -(1 - from_spine / page_w);
+                page.css("transform", "rotateY(" + deg + "deg)");
+                other_page.css("transform", "rotateY(" + (180 + deg) + "deg)");
+              } else {
+                centerX = page_l + page_w;
+                from_spine = mouseX - centerX;
+                deg = 90 * (1 + from_spine / page_w);
+                page.css("transform", "rotateY(" + deg + "deg)");
+                other_page.css("transform", "rotateY(" + (deg - 180) + "deg)");
+              }
+            });
+
+            $(window).on("mouseup", function () {
+              leaf.removeClass("grabbing").css("transform", "");
+              $(window).off("mousemove");
+            });
+          });
+        }
+
+        // Bind the book (enables perspective styling)
+        $(".book").addClass("bound");
+      });
+    </script>
+  </body>
+</html>

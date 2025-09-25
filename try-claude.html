@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Interactive Book</title>
+    <style>
+      :root {
+        --page-width: 36vw;
+        --page-height: calc(var(--page-width) * 0.75);
+        --page-color: #fff;
+        --page-radius: 4px;
+        --flip-duration: 1.4s;
+        --shadow-opacity: 20%;
+        --bg-color: #f5f0e6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg-color);
+        -webkit-tap-highlight-color: transparent;
+        font-family: Georgia, serif;
+      }
+      html {
+        height: 100%;
+      }
+      body {
+        min-height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 2em 0;
+        line-height: 1.5;
+      }
+
+      .book {
+        transition: opacity 0.4s 0.2s;
+      }
+      .book:not(.bound) {
+        opacity: 0.3;
+      }
+
+      .page {
+        width: var(--page-width);
+        height: var(--page-height);
+        background-color: var(--page-color);
+        float: left;
+        margin-bottom: 0.5em;
+        color: #333;
+        padding: 2em;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        background-size: cover;
+        background-position: center;
+        border-radius: var(--page-radius);
+      }
+      .page:first-child {
+        float: right;
+      }
+      .page:nth-child(even) {
+        clear: both;
+      }
+
+      .bound {
+        perspective: 250vw;
+      }
+      .bound .pages {
+        width: calc(var(--page-width) * 2);
+        height: var(--page-height);
+        position: relative;
+        transform: rotateX(12deg);
+        transform-style: preserve-3d;
+        backface-visibility: hidden;
+        border-radius: var(--page-radius);
+        box-shadow: 0 0 0 1px var(--bg-color);
+      }
+      .bound .page {
+        float: none;
+        clear: none;
+        margin: 0;
+        position: absolute;
+        top: 0;
+        width: var(--page-width);
+        height: var(--page-height);
+        transform-origin: 0 0;
+        transition: transform var(--flip-duration);
+        backface-visibility: hidden;
+        transform-style: preserve-3d;
+        cursor: pointer;
+        user-select: none;
+      }
+      .bound .page:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0);
+        transition: background calc(var(--flip-duration) / 2);
+        z-index: 2;
+      }
+      /* right side (odd) */
+      .bound .page:nth-child(odd) {
+        pointer-events: all;
+        transform: rotateY(0deg);
+        right: 0;
+        border-radius: 0 var(--page-radius) var(--page-radius) 0;
+      }
+      .bound .page:nth-child(odd):hover {
+        transform: rotateY(-10deg);
+      }
+      .bound .page:nth-child(odd):hover:before {
+        background: rgba(0, 0, 0, 0.03);
+      }
+      /* left side (even) */
+      .bound .page:nth-child(even) {
+        pointer-events: none;
+        transform: rotateY(180deg);
+        transform-origin: 100% 0;
+        left: 0;
+        border-radius: var(--page-radius) 0 0 var(--page-radius);
+      }
+      .bound .page:nth-child(even):before {
+        background: rgba(0, 0, 0, var(--shadow-opacity));
+      }
+
+      .bound .page.grabbing {
+        transition: none;
+      }
+
+      .bound .page.flipped:nth-child(odd) {
+        pointer-events: none;
+        transform: rotateY(-180deg);
+      }
+      .bound .page.flipped:nth-child(odd):before {
+        background: rgba(0, 0, 0, var(--shadow-opacity));
+      }
+      .bound .page.flipped:nth-child(even) {
+        pointer-events: all;
+        transform: rotateY(0deg);
+      }
+      .bound .page.flipped:nth-child(even):hover {
+        transform: rotateY(10deg);
+      }
+      .bound .page.flipped:nth-child(even):hover:before {
+        background: rgba(0, 0, 0, 0.03);
+      }
+      .bound .page.flipped:nth-child(even):before {
+        background: rgba(0, 0, 0, 0);
+      }
+
+      /* ---------- YOUR ART MAPPING (single pages) ---------- */
+      /* Cover (page 1) */
+      .page:nth-child(1) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_1.jpg");
+        background-size: cover;
+        background-position: center;
+        color: #fff;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      }
+
+      /* Helper mixin via comments:
+       For spreads X_YZ.jpg used on pages A & B:
+       - both pages get the SAME image url
+       - set background-size: 200% 100%
+       - left page uses background-position: left center
+       - right page uses background-position: right center
+    */
+
+      /* 2–3 */
+      .page:nth-child(2),
+      .page:nth-child(3) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_2_3.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(2) {
+        background-position: left center;
+      }
+      .page:nth-child(3) {
+        background-position: right center;
+      }
+
+      /* 4–5 */
+      .page:nth-child(4),
+      .page:nth-child(5) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_4_5.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(4) {
+        background-position: left center;
+      }
+      .page:nth-child(5) {
+        background-position: right center;
+      }
+
+      /* 6–7 */
+      .page:nth-child(6),
+      .page:nth-child(7) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_6_7.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(6) {
+        background-position: left center;
+      }
+      .page:nth-child(7) {
+        background-position: right center;
+      }
+
+      /* 8–9 */
+      .page:nth-child(8),
+      .page:nth-child(9) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_8_9.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(8) {
+        background-position: left center;
+      }
+      .page:nth-child(9) {
+        background-position: right center;
+      }
+
+      /* 10–11 */
+      .page:nth-child(10),
+      .page:nth-child(11) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_10_11.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(10) {
+        background-position: left center;
+      }
+      .page:nth-child(11) {
+        background-position: right center;
+      }
+
+      /* 12–13 */
+      .page:nth-child(12),
+      .page:nth-child(13) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_12_13.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(12) {
+        background-position: left center;
+      }
+      .page:nth-child(13) {
+        background-position: right center;
+      }
+
+      /* 14–15 */
+      .page:nth-child(14),
+      .page:nth-child(15) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_14_15.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(14) {
+        background-position: left center;
+      }
+      .page:nth-child(15) {
+        background-position: right center;
+      }
+
+      /* 16–17 */
+      .page:nth-child(16),
+      .page:nth-child(17) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_16_17.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(16) {
+        background-position: left center;
+      }
+      .page:nth-child(17) {
+        background-position: right center;
+      }
+
+      /* 18–19 */
+      .page:nth-child(18),
+      .page:nth-child(19) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_18_19.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(18) {
+        background-position: left center;
+      }
+      .page:nth-child(19) {
+        background-position: right center;
+      }
+
+      /* 20–21 */
+      .page:nth-child(20),
+      .page:nth-child(21) {
+        background-image: url("https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_20_21.jpg");
+        background-size: 200% 100%;
+      }
+      .page:nth-child(20) {
+        background-position: left center;
+      }
+      .page:nth-child(21) {
+        background-position: right center;
+      }
+
+      /* Optional: make text invisible if your images already include text */
+      .page > * {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="book">
+      <div class="pages">
+        <!-- Create 21 single pages to match 1, 2–3, 4–5, …, 20–21 -->
+        <div class="page"></div>
+        <!-- 1 -->
+        <div class="page"></div>
+        <!-- 2 -->
+        <div class="page"></div>
+        <!-- 3 -->
+        <div class="page"></div>
+        <!-- 4 -->
+        <div class="page"></div>
+        <!-- 5 -->
+        <div class="page"></div>
+        <!-- 6 -->
+        <div class="page"></div>
+        <!-- 7 -->
+        <div class="page"></div>
+        <!-- 8 -->
+        <div class="page"></div>
+        <!-- 9 -->
+        <div class="page"></div>
+        <!-- 10 -->
+        <div class="page"></div>
+        <!-- 11 -->
+        <div class="page"></div>
+        <!-- 12 -->
+        <div class="page"></div>
+        <!-- 13 -->
+        <div class="page"></div>
+        <!-- 14 -->
+        <div class="page"></div>
+        <!-- 15 -->
+        <div class="page"></div>
+        <!-- 16 -->
+        <div class="page"></div>
+        <!-- 17 -->
+        <div class="page"></div>
+        <!-- 18 -->
+        <div class="page"></div>
+        <!-- 19 -->
+        <div class="page"></div>
+        <!-- 20 -->
+        <div class="page"></div>
+        <!-- 21 -->
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script>
+      var pages = $(".pages").children();
+      var grabs = false; // set true if you want drag functionality
+
+      // stack order so right pages sit above left while flipping
+      pages.each(function (i) {
+        var page = $(this);
+        if (i % 2 === 0) {
+          // 0-based index -> nth-child(odd)
+          page.css("z-index", pages.length - i);
+        }
+      });
+
+      $(window).on("load", function () {
+        $(".page").on("click", function () {
+          var page = $(this);
+          var idx = pages.index(page) + 1; // nth-child index (1-based)
+
+          if (idx % 2 === 0) {
+            // even page (left) -> flip back
+            page.removeClass("flipped");
+            page.prev().removeClass("flipped");
+          } else {
+            // odd page (right) -> flip forward
+            page.addClass("flipped");
+            page.next().addClass("flipped");
+          }
+        });
+
+        // (optional) drag behavior—unchanged
+        if (grabs) {
+          $(".page").on("mousedown", function (e) {
+            var page = $(this);
+            var idx = pages.index(page) + 1;
+            var page_w = page.outerWidth();
+            var page_l = page.offset().left;
+            var other_page, centerX, grabbed;
+            var mouseX = e.pageX;
+
+            if (idx % 2 === 0) {
+              grabbed = "verso";
+              other_page = page.prev();
+              centerX = page_l + page_w;
+            } else {
+              grabbed = "recto";
+              other_page = page.next();
+              centerX = page_l;
+            }
+
+            var leaf = page.add(other_page);
+            var from_spine = mouseX - centerX;
+            var deg =
+              grabbed === "recto"
+                ? 90 * -(1 - from_spine / page_w)
+                : 90 * (1 + from_spine / page_w);
+
+            page.css("transform", "rotateY(" + deg + "deg)");
+            leaf.addClass("grabbing");
+
+            $(window).on("mousemove", function (e) {
+              mouseX = e.pageX;
+              if (grabbed === "recto") {
+                centerX = page_l;
+                from_spine = mouseX - centerX;
+                deg = 90 * -(1 - from_spine / page_w);
+                page.css("transform", "rotateY(" + deg + "deg)");
+                other_page.css("transform", "rotateY(" + (180 + deg) + "deg)");
+              } else {
+                centerX = page_l + page_w;
+                from_spine = mouseX - centerX;
+                deg = 90 * (1 + from_spine / page_w);
+                page.css("transform", "rotateY(" + deg + "deg)");
+                other_page.css("transform", "rotateY(" + (deg - 180) + "deg)");
+              }
+            });
+
+            $(window).on("mouseup", function () {
+              leaf.removeClass("grabbing").css("transform", "");
+              $(window).off("mousemove");
+            });
+          });
+        }
+
+        $(".book").addClass("bound");
+      });
+    </script>
+  </body>
+</html>

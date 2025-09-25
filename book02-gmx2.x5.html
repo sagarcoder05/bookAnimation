@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Momotomo Story Book</title>
+    <style>
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: #e9e9e9;
+        margin: 0;
+        font-family: sans-serif;
+        perspective: 2500px;
+      }
+
+      .book {
+        width: 1000px;
+        max-width: 95vw;
+        height: auto;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.5s;
+        aspect-ratio: 2 / 1.414; /* A-series paper aspect ratio for an open book */
+      }
+
+      .page {
+        width: 50%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        right: 0;
+        transform-origin: left;
+        transform-style: preserve-3d;
+        transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+        cursor: pointer;
+        background-color: #fff;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      }
+
+      .page.flipped {
+        transform: rotateY(-180deg);
+      }
+
+      .page .front,
+      .page .back {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        backface-visibility: hidden;
+        overflow: hidden;
+      }
+
+      .page .back {
+        transform: rotateY(180deg);
+      }
+
+      .page img {
+        max-width: none;
+        height: 100%;
+        display: block;
+        position: absolute;
+        top: 0;
+        object-fit: cover;
+      }
+
+      /* For the single cover image */
+      .single-page img {
+        width: 100%;
+        left: 0;
+      }
+
+      /* For the right side of a spread */
+      .right-side img {
+        width: 200%;
+        left: -100%;
+      }
+
+      /* For the left side of a spread */
+      .left-side img {
+        width: 200%;
+        left: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="book" id="book">
+      <!-- Page 1 -->
+      <div id="p1" class="page">
+        <div class="front single-page">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_1.jpg"
+            alt="Cover"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_2_3.jpg"
+            alt="Page 2"
+          />
+        </div>
+      </div>
+      <!-- Page 2 -->
+      <div id="p2" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_2_3.jpg"
+            alt="Page 3"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_4_5.jpg"
+            alt="Page 4"
+          />
+        </div>
+      </div>
+      <!-- Page 3 -->
+      <div id="p3" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_4_5.jpg"
+            alt="Page 5"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_6_7.jpg"
+            alt="Page 6"
+          />
+        </div>
+      </div>
+      <!-- Page 4 -->
+      <div id="p4" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_6_7.jpg"
+            alt="Page 7"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_8_9.jpg"
+            alt="Page 8"
+          />
+        </div>
+      </div>
+      <!-- Page 5 -->
+      <div id="p5" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_8_9.jpg"
+            alt="Page 9"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_10_11.jpg"
+            alt="Page 10"
+          />
+        </div>
+      </div>
+      <!-- Page 6 -->
+      <div id="p6" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_10_11.jpg"
+            alt="Page 11"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_12_13.jpg"
+            alt="Page 12"
+          />
+        </div>
+      </div>
+      <!-- Page 7 -->
+      <div id="p7" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_12_13.jpg"
+            alt="Page 13"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_14_15.jpg"
+            alt="Page 14"
+          />
+        </div>
+      </div>
+      <!-- Page 8 -->
+      <div id="p8" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_14_15.jpg"
+            alt="Page 15"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_16_17.jpg"
+            alt="Page 16"
+          />
+        </div>
+      </div>
+      <!-- Page 9 -->
+      <div id="p9" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_16_17.jpg"
+            alt="Page 17"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_18_19.jpg"
+            alt="Page 18"
+          />
+        </div>
+      </div>
+      <!-- Page 10 -->
+      <div id="p10" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_18_19.jpg"
+            alt="Page 19"
+          />
+        </div>
+        <div class="back left-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_20_21.jpg"
+            alt="Page 20"
+          />
+        </div>
+      </div>
+      <!-- Page 11 -->
+      <div id="p11" class="page">
+        <div class="front right-side">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_20_21.jpg"
+            alt="Page 21"
+          />
+        </div>
+        <div class="back">
+          <!-- This is the inside of the back cover -->
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const book = document.getElementById("book");
+        const pages = Array.from(book.querySelectorAll(".page"));
+        const totalPages = pages.length;
+        let currentPage = 0;
+
+        // Initialize z-indexes so pages stack correctly
+        pages.forEach((page, index) => {
+          page.style.zIndex = totalPages - index;
+        });
+
+        book.addEventListener("click", function (event) {
+          const rect = book.getBoundingClientRect();
+          const clickX = event.clientX - rect.left;
+
+          // Determine if the click was on the right or left half of the book
+          const isRightSideClick = clickX > rect.width / 2;
+
+          if (isRightSideClick && currentPage < totalPages) {
+            // Turn page to the left
+            const pageToFlip = pages[currentPage];
+            pageToFlip.classList.add("flipped");
+            // Send the flipped page to a lower z-index so it appears behind the next pages
+            pageToFlip.style.zIndex = currentPage + 1;
+            currentPage++;
+          } else if (!isRightSideClick && currentPage > 0) {
+            // Turn page to the right
+            currentPage--;
+            const pageToFlip = pages[currentPage];
+            pageToFlip.classList.remove("flipped");
+            // Restore the page's original z-index so it's on top again
+            pageToFlip.style.zIndex = totalPages - currentPage;
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

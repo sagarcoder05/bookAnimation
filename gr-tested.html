@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Book Page Turn Animation</title>
+    <style>
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background: #f0f0f0;
+        margin: 0;
+      }
+
+      .book {
+        position: relative;
+        width: 1000px;
+        height: 1414px; /* Assuming approximate aspect ratio; adjust if needed */
+        perspective: 2000px;
+        margin: 20px;
+      }
+
+      .page {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transition: transform 1s ease;
+        cursor: pointer;
+      }
+
+      .front,
+      .back {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        backface-visibility: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+
+      .back {
+        transform: rotateY(180deg);
+      }
+
+      .page img {
+        max-width: 1000px;
+        width: 100%;
+        height: auto;
+      }
+
+      .blank {
+        background: white;
+        width: 100%;
+        height: 100%;
+      }
+
+      .flip {
+        transform: rotateY(-180deg);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="book" class="book">
+      <div class="page" id="page1">
+        <div class="front">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_1.jpg"
+            alt="Page 1"
+          />
+        </div>
+        <div class="back">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_2_3.jpg"
+            alt="Pages 2-3"
+          />
+        </div>
+      </div>
+      <div class="page" id="page2">
+        <div class="front">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_4_5.jpg"
+            alt="Pages 4-5"
+          />
+        </div>
+        <div class="back">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_6_7.jpg"
+            alt="Pages 6-7"
+          />
+        </div>
+      </div>
+      <div class="page" id="page3">
+        <div class="front">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_8_9.jpg"
+            alt="Pages 8-9"
+          />
+        </div>
+        <div class="back">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_10_11.jpg"
+            alt="Pages 10-11"
+          />
+        </div>
+      </div>
+      <div class="page" id="page4">
+        <div class="front">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_12_13.jpg"
+            alt="Pages 12-13"
+          />
+        </div>
+        <div class="back">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_14_15.jpg"
+            alt="Pages 14-15"
+          />
+        </div>
+      </div>
+      <div class="page" id="page5">
+        <div class="front">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_16_17.jpg"
+            alt="Pages 16-17"
+          />
+        </div>
+        <div class="back">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_18_19.jpg"
+            alt="Pages 18-19"
+          />
+        </div>
+      </div>
+      <div class="page" id="page6">
+        <div class="front">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_20_21.jpg"
+            alt="Pages 20-21"
+          />
+        </div>
+        <div class="back">
+          <div class="blank"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const book = document.getElementById("book");
+      const pages = book.querySelectorAll(".page");
+      const totalLeaves = pages.length;
+      let currentLeaf = 1;
+
+      function updateZIndex() {
+        for (let i = 0; i < totalLeaves; i++) {
+          pages[i].style.zIndex = totalLeaves - Math.abs(currentLeaf - 1 - i);
+        }
+      }
+
+      updateZIndex();
+
+      function flipForward() {
+        if (currentLeaf < totalLeaves) {
+          const currentPageElem = pages[currentLeaf - 1];
+          currentPageElem.classList.add("flip");
+          currentPageElem.addEventListener(
+            "transitionend",
+            () => {
+              currentLeaf++;
+              updateZIndex();
+            },
+            { once: true }
+          );
+        }
+      }
+
+      function flipBack() {
+        if (currentLeaf > 1) {
+          currentLeaf--;
+          updateZIndex();
+          const currentPageElem = pages[currentLeaf - 1];
+          currentPageElem.classList.remove("flip");
+        }
+      }
+
+      book.addEventListener("click", (e) => {
+        const rect = book.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        if (x > rect.width / 2) {
+          flipForward(); // Turn forward (to the right)
+        } else {
+          flipBack(); // Turn back (to the left)
+        }
+      });
+    </script>
+  </body>
+</html>

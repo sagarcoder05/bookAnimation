@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Animated Book</title>
+    <style>
+      /* Core Concept: Basic page setup */
+      body {
+        font-family: sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background-color: #f0f0f0;
+        margin: 0;
+        overflow: hidden; /* Prevents scrollbars */
+      }
+
+      /* Core Concept: The Book Container */
+      /* This holds the book and gives it a perspective for the 3D effect. */
+      .book-container {
+        position: relative;
+        perspective: 2500px;
+      }
+
+      /* Core Concept: The Book Itself */
+      /* It's twice the width of a single page and acts as the stage for the animation. */
+      .book {
+        width: 1000px; /* Max width as requested */
+        height: 700px;
+        position: relative;
+        transform-style: preserve-3d; /* This is crucial for 3D transforms to work on child elements */
+        transition: transform 0.5s;
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+
+      /* Core Concept: The Pages */
+      /* Each page is an individual element. */
+      .page {
+        position: absolute;
+        width: 50%; /* A single page is half the book's width */
+        height: 100%;
+        top: 0;
+        right: 0; /* All pages start on the right side */
+        background-color: white;
+
+        /* This is the most important part for the turning effect. */
+        /* It sets the "hinge" or "spine" of the page to its left edge. */
+        transform-origin: left center;
+
+        /* This makes the flip animation smooth */
+        transition: transform 0.6s ease-in-out;
+      }
+
+      .page img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover; /* Ensures the image fills the page without distortion */
+      }
+
+      /* Core Concept: The Flipped State */
+      /* When a page has this class, it flips 180 degrees to the left. */
+      .book .page.flipped {
+        transform: rotateY(-180deg);
+      }
+
+      /* Hide the back of the page when it's flipped away from view */
+      .page {
+        backface-visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="book-container">
+      <div class="book" id="book">
+        <div class="page" id="p1">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_1.jpg"
+            alt="Page 1"
+          />
+        </div>
+        <div class="page" id="p2">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_2_3.jpg"
+            alt="Page 2"
+          />
+        </div>
+        <div class="page" id="p3">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_4_5.jpg"
+            alt="Page 3"
+          />
+        </div>
+        <div class="page" id="p4">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_6_7.jpg"
+            alt="Page 4"
+          />
+        </div>
+        <div class="page" id="p5">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_8_9.jpg"
+            alt="Page 5"
+          />
+        </div>
+        <div class="page" id="p6">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_10_11.jpg"
+            alt="Page 6"
+          />
+        </div>
+        <div class="page" id="p7">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_12_13.jpg"
+            alt="Page 7"
+          />
+        </div>
+        <div class="page" id="p8">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_14_15.jpg"
+            alt="Page 8"
+          />
+        </div>
+        <div class="page" id="p9">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_16_17.jpg"
+            alt="Page 9"
+          />
+        </div>
+        <div class="page" id="p10">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_18_19.jpg"
+            alt="Page 10"
+          />
+        </div>
+        <div class="page" id="p11">
+          <img
+            src="https://momotomo.jp/wp-content/themes/xwrite-child/assets/img/book/momotomostory_20_21.jpg"
+            alt="Page 11"
+          />
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Core Concept: Get all the elements we need to work with.
+      const book = document.getElementById("book");
+      const pages = document.querySelectorAll(".page");
+
+      // Core Concept: Keep track of the book's state.
+      let currentLocation = 0; // Tracks which page we are on.
+      const numOfPages = pages.length;
+      const maxLocation = numOfPages; // The maximum "location" is when all pages are flipped.
+
+      // Set initial z-index (stacking order) for all pages.
+      // The first page (page 0) gets the highest z-index, so it's on top.
+      pages.forEach((page, index) => {
+        page.style.zIndex = numOfPages - index;
+      });
+
+      // Core Concept: Listen for a click on the book.
+      book.addEventListener("click", function (e) {
+        // Get the bounding rectangle of the book element.
+        const rect = book.getBoundingClientRect();
+        // Calculate the horizontal midpoint of the book.
+        const midPoint = rect.left + rect.width / 2;
+
+        // Check if the click was on the right half of the book.
+        if (e.clientX > midPoint) {
+          goNextPage();
+        } else {
+          // Otherwise, the click was on the left half.
+          goPrevPage();
+        }
+      });
+
+      // Core Concept: Function to turn to the next page.
+      function goNextPage() {
+        // Only turn the page if we are not at the end of the book.
+        if (currentLocation < maxLocation) {
+          const currentPageElement = pages[currentLocation];
+          // Add the 'flipped' class to start the CSS animation.
+          currentPageElement.classList.add("flipped");
+          currentLocation++;
+        }
+      }
+
+      // Core Concept: Function to turn to the previous page.
+      function goPrevPage() {
+        // Only turn back if we are not at the very beginning.
+        if (currentLocation > 0) {
+          currentLocation--;
+          const prevPageElement = pages[currentLocation];
+          // Remove the 'flipped' class to reverse the CSS animation.
+          prevPageElement.classList.remove("flipped");
+        }
+      }
+    </script>
+  </body>
+</html>
